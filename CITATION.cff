@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: FeaVar
+abstract: "A Python package for computing clusters of unique substrings or Sequence Feature Variant Types (SFVTs) for user-selected positions in a set of aligned sequences."
+authors:
+  - family-names: Squires
+    given-names: R. Burke
+    orcid: "https://orcid.org/0000-0001-9666-6285"
+license: MIT
+repository-code: "https://github.com/burkesquires/FeaVar"
+keywords:
+  - bioinformatics
+  - clustering
+  - genetics
+  - genomics
+  - motif-discovery
+  - nucleotides
+  - protein-sequences
+  - python
+  - sequence-alignment
+  - SFVT
+  - variant-analysis
+version: "2.0.0"
