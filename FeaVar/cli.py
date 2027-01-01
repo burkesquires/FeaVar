@@ -88,6 +88,11 @@ def setup_logging(level: str) -> None:
     '"ranked" uses traditional frequency-based names (e.g., VT-001).',
 )
 @click.option(
+    "--include-n/--exclude-n",
+    default=True,
+    help="Include or exclude variant types containing 'N' residues (default: include).",
+)
+@click.option(
     "--plot/--no-plot",
     default=True,
     help="Generate plots (default: True).",
@@ -107,6 +112,7 @@ def main(
     output: str,
     top: int,
     naming_scheme: str,
+    include_n: bool,
     plot: bool,
     verbose: int,
 ) -> None:
@@ -146,6 +152,7 @@ def main(
             alignment_format=alignment_format,
             output_dir=output,
             naming_scheme=naming_scheme,
+            include_n=include_n,
         )
 
         result = analysis.run()

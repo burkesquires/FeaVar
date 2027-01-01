@@ -345,3 +345,81 @@ class TestFeaVarAnalysisSaveResults:
         analysis.save_results()
 
         assert output_dir.exists()
+
+
+class TestFeaVarAnalysisFilterN:
+    """Tests for including or excluding variant types containing N."""
+
+    def test_include_n_default(self, tmp_path):
+        """Variants containing N are included by default."""
+        alignment_path = tmp_path / "with_n.fasta"
+        alignment_path.write_text(
+            ">REF\nACGT\n>SEQ_N\nACNT\n>SEQ_n\nAcnt\n>ALT\nATGT\n"
+        )
+        analysis = FeaVarAnalysis(
+            alignment_path=str(alignment_path),
+            reference_id="REF",
+            positions="1-4",
+        )
+        result = analysis.run()
+        assert result.num_sequences == 4
+        assert "ACNT" in result.summary_df["variant_type"].tolist()
+
+    def test_exclude_n(self, tmp_path):
+        """Setting include_n=False omits variants containing N or n."""
+        alignment_path = tmp_path / "with_n.fasta"
+        alignment_path.write_text(
+            ">REF\nACGT\n>SEQ_N\nACNT\n>SEQ_n\nAcnt\n>ALT\nATGT\n"
+        )
+        analysis = FeaVarAnalysis(
+            alignment_path=str(alignment_path),
+            reference_id="REF",
+            positions="1-4",
+            include_n=False,
+        )
+        result = analysis.run()
+        assert result.num_sequences == 2
+        assert result.variants_df["accession"].tolist() == ["REF", "ALT"]
+        assert set(result.summary_df["variant_type"]) == {"ACGT", "ATGT"}
+
+    def test_exclude_n_all_filtered_returns_empty_result(self, tmp_path):
+        """When every variant contains N, analysis returns empty DataFrames cleanly."""
+        alignment_path = tmp_path / "all_n.fasta"
+        alignment_path.write_text(">REF\nANNT\n>SEQ2\nACNT\n")
+        analysis = FeaVarAnalysis(
+            alignment_path=str(alignment_path),
+            reference_id="REF",
+            positions="1-4",
+            include_n=False,
+        )
+        result = analysis.run()
+        assert result.num_sequences == 0
+        assert result.num_variant_types == 0
+        assert list(result.summary_df.columns) == ["variant_type", "count", "VT"]
+
+    def test_exclude_n_outside_selected_positions_keeps_sequence(self, tmp_path):
+        """Only N characters within the selected positions trigger exclusion."""
+        alignment_path = tmp_path / "outside_n.fasta"
+        alignment_path.write_text(">REF\nACGTNN\n>SEQ2\nATGTNN\n")
+        analysis = FeaVarAnalysis(
+            alignment_path=str(alignment_path),
+            reference_id="REF",
+            positions="1-4",
+            include_n=False,
+        )
+        result = analysis.run()
+        assert result.num_sequences == 2
+
+    def test_exclude_n_when_reference_has_n_falls_back(self, tmp_path):
+        """If the reference variant has N and is excluded, delta naming falls back."""
+        alignment_path = tmp_path / "ref_n.fasta"
+        alignment_path.write_text(">REF\nACNT\n>SEQ2\nACGT\n>SEQ3\nACGT\n>SEQ4\nATGT\n")
+        analysis = FeaVarAnalysis(
+            alignment_path=str(alignment_path),
+            reference_id="REF",
+            positions="1-4",
+            include_n=False,
+        )
+        result = analysis.run()
+        assert result.num_sequences == 3
+        assert "VT-REF" in result.summary_df["VT"].tolist()

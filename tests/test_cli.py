@@ -216,3 +216,55 @@ class TestCLI:
         )
 
         assert result.exit_code == 0
+
+    def test_exclude_n_flag(self, runner, tmp_path):
+        """Test --exclude-n omits variants containing N from outputs."""
+        import pandas as pd
+
+        alignment_path = tmp_path / "with_n.fasta"
+        alignment_path.write_text(">REF\nACGT\n>SEQ_N\nACNT\n>ALT\nATGT\n")
+        result = runner.invoke(
+            main,
+            [
+                "-a",
+                str(alignment_path),
+                "-r",
+                "REF",
+                "-p",
+                "1-4",
+                "-o",
+                str(tmp_path),
+                "--exclude-n",
+                "--no-plot",
+            ],
+        )
+
+        assert result.exit_code == 0
+        variants_df = pd.read_csv(tmp_path / "feavar_variants.csv")
+        assert variants_df["accession"].tolist() == ["REF", "ALT"]
+
+    def test_include_n_flag_default(self, runner, tmp_path):
+        """Test --include-n keeps variants containing N."""
+        import pandas as pd
+
+        alignment_path = tmp_path / "with_n.fasta"
+        alignment_path.write_text(">REF\nACGT\n>SEQ_N\nACNT\n>ALT\nATGT\n")
+        result = runner.invoke(
+            main,
+            [
+                "-a",
+                str(alignment_path),
+                "-r",
+                "REF",
+                "-p",
+                "1-4",
+                "-o",
+                str(tmp_path),
+                "--include-n",
+                "--no-plot",
+            ],
+        )
+
+        assert result.exit_code == 0
+        variants_df = pd.read_csv(tmp_path / "feavar_variants.csv")
+        assert variants_df["accession"].tolist() == ["REF", "SEQ_N", "ALT"]
