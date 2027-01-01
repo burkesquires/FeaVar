@@ -469,6 +469,7 @@ class AlignmentHandler:
     def extract_all_variants(
         self,
         aligned_positions: list[int],
+        include_n: bool = True,
     ) -> Iterator[tuple[str, str]]:
         """
         Extract variants for all sequences in the alignment.
@@ -477,6 +478,9 @@ class AlignmentHandler:
         ----------
         aligned_positions : List[int]
             1-based positions in the alignment.
+        include_n : bool, optional
+            Whether to include variants containing ``N``/``n`` residues
+            (default: True).
 
         Yields
         ------
@@ -485,4 +489,6 @@ class AlignmentHandler:
         """
         for record in self.alignment:
             variant = self.extract_variant(record, aligned_positions)
+            if not include_n and "N" in variant.upper():
+                continue
             yield (record.id, variant)

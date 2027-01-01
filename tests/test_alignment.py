@@ -221,3 +221,22 @@ class TestAlignmentHandlerVariantExtraction:
 
         # Position 1 falls on a gap
         assert handler.validate_positions_no_gaps([1], ref) is False
+
+    def test_extract_all_variants_include_and_exclude_n(self, tmp_path):
+        """Test filtering variants containing N/n residues."""
+        alignment_path = tmp_path / "with_n.fasta"
+        alignment_path.write_text(
+            ">REF\nACGT\n>HAS_UPPER\nACNT\n>HAS_LOWER\nacnt\n>CLEAN\nATGT\n"
+        )
+        handler = AlignmentHandler(str(alignment_path))
+
+        included = list(handler.extract_all_variants([1, 2, 3, 4], include_n=True))
+        assert [seq_id for seq_id, _ in included] == [
+            "REF",
+            "HAS_UPPER",
+            "HAS_LOWER",
+            "CLEAN",
+        ]
+
+        excluded = list(handler.extract_all_variants([1, 2, 3, 4], include_n=False))
+        assert excluded == [("REF", "ACGT"), ("CLEAN", "ATGT")]

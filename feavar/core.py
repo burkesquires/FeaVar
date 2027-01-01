@@ -113,6 +113,9 @@ class FeaVarAnalysis:
         Variant naming scheme: "delta" (default) or "ranked".
         - "delta": Stable names based on differences from reference (e.g., VT-5G.12C)
         - "ranked": Traditional rank-based names (e.g., VT-001 for most common)
+    include_n : bool, optional
+        Whether to report variant types containing ``N``/``n`` ambiguous residues
+        (default: True). Set to False to exclude them from results and summaries.
 
     Examples
     --------
@@ -141,6 +144,7 @@ class FeaVarAnalysis:
         alignment_format: str | None = None,
         output_dir: str | None = None,
         naming_scheme: str = "delta",
+        include_n: bool = True,
     ):
         """Initialize the FeaVar analysis."""
         self.alignment_path = alignment_path
@@ -148,6 +152,7 @@ class FeaVarAnalysis:
         self.positions_str = positions
         self.alignment_format = alignment_format  # None means auto-detect
         self.output_dir = Path(output_dir) if output_dir else Path.cwd()
+        self.include_n = include_n
 
         # Set naming scheme
         try:
@@ -262,7 +267,19 @@ class FeaVarAnalysis:
 
         # Extract variants for all sequences
         logger.info("Extracting variant types...")
-        variants = list(self.handler.extract_all_variants(self.adjusted_positions))
+        variants = list(
+            self.handler.extract_all_variants(
+                self.adjusted_positions,
+                include_n=self.include_n,
+            )
+        )
+        if not self.include_n:
+            excluded = self.handler.num_sequences - len(variants)
+            if excluded:
+                logger.info(
+                    "Excluded %d sequence(s) with 'N' in extracted variant type",
+                    excluded,
+                )
 
         # Create variants DataFrame
         variants_df = pd.DataFrame(variants, columns=["accession", "variant_type"])
@@ -310,6 +327,10 @@ class FeaVarAnalysis:
             )
             .reset_index(drop=True)
         )
+
+        if summary.empty:
+            summary["VT"] = pd.Series(dtype="object")
+            return cast(pd.DataFrame, summary)
 
         # Generate VT names based on naming scheme
         if self.naming_scheme == NamingScheme.DELTA:
